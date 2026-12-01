@@ -249,7 +249,7 @@ class NotifService {
     if (!Platform.isAndroid) return;
     try {
       await _nativeAlarmChannel.invokeMethod('startStandbyService', {
-        'title': 'Mendek Arena — Siaga Alarm ($activeCount jadwal)',
+        'title': 'Anunnaki SF — Siaga Alarm ($activeCount jadwal)',
         'body': nextLabel ?? 'Tetap berbunyi otomatis meski aplikasi ditutup & layar terkunci',
       });
     } catch (_) {}
@@ -652,7 +652,7 @@ class NotifService {
     );
     await _plugin.show(
       _licenseExpiredNotifId,
-      'License Expired — Mendek Arena',
+      'License Expired — Anunnaki SF Digital Mastering',
       message,
       const NotificationDetails(android: androidDetails),
       payload: 'license_expired',

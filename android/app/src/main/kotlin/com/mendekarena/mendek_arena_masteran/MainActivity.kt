@@ -25,6 +25,7 @@ import org.json.JSONObject
 import android.app.Activity
 import android.app.KeyguardManager
 import android.app.NotificationManager
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -35,6 +36,7 @@ import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.provider.Settings
 import android.view.WindowManager
@@ -343,7 +345,7 @@ class MainActivity : FlutterActivity() {
                 "shareToSocial" -> {
                     val args = call.arguments as? Map<*, *>
                     val text = (args?.get("text") as? String ?: "").trim()
-                    val subject = (args?.get("subject") as? String ?: "Info Mendek Arena").trim()
+                    val subject = (args?.get("subject") as? String ?: "Info Anunnaki SF Digital Mastering").trim()
                     if (text.isEmpty()) {
                         result.success(false)
                         return@setMethodCallHandler
@@ -504,7 +506,7 @@ class MainActivity : FlutterActivity() {
 
                 "startStandbyService" -> {
                     val args = call.arguments as? Map<*, *>
-                    val title = args?.get("title") as? String ?: "Mendek Arena — Siaga Alarm"
+                    val title = args?.get("title") as? String ?: "Anunnaki SF — Siaga Alarm"
                     val body = args?.get("body") as? String ?: "Tetap berjalan di latar belakang meski aplikasi ditutup"
                     val serviceIntent = Intent(applicationContext, MasteranAlarmService::class.java).apply {
                         action = MasteranAlarmService.ACTION_START_STANDBY
@@ -587,6 +589,13 @@ class MainActivity : FlutterActivity() {
                     encryptFileToMbxInternal(srcPath, fileName, boxKey, boxDeviceId, result)
                 }
 
+                "saveMicroSdPackageFiles" -> {
+                    val args = call.arguments as? Map<*, *>
+                    val folderName = (args?.get("folderName") as? String ?: "Paket_Masteran").trim()
+                    val filesRaw = args?.get("files") as? List<*> ?: emptyList<Any>()
+                    saveMicroSdPackageFilesInternal(folderName, filesRaw, result)
+                }
+
                 else -> result.notImplemented()
             }
         }
@@ -627,7 +636,7 @@ class MainActivity : FlutterActivity() {
                 val addr = dev.address ?: return
                 val name = dev.name ?: scanResult.scanRecord?.deviceName ?: ""
                 if (name.isBlank()) return
-                val isMendek = name.contains("MendekBox", ignoreCase = true)
+                val isMendek = name.contains("AnunnakiBox", ignoreCase = true) || name.contains("MendekBox", ignoreCase = true)
                 foundMap[addr] = mapOf(
                     "address" to addr,
                     "name" to name,
@@ -698,7 +707,7 @@ class MainActivity : FlutterActivity() {
 
         val fullBytes = (payloadJson + "\n").toByteArray(Charsets.UTF_8)
         var boxDeviceId = ""
-        var boxName = device.name ?: "MendekBox"
+        var boxName = device.name ?: "AnunnakiBox"
         var writeOffset = 0
         var chunkSize = 20
         var writeCharRef: BluetoothGattCharacteristic? = null
@@ -737,7 +746,7 @@ class MainActivity : FlutterActivity() {
                 val wChar = svc?.getCharacteristic(writeUuid)
                 if (svc == null || infoChar == null || wChar == null) {
                     gatt.disconnect()
-                    finishOnce(mapOf("ok" to false, "error" to "Perangkat ini bukan Smart Musik Box Mendek Arena."))
+                    finishOnce(mapOf("ok" to false, "error" to "Perangkat ini bukan Smart Musik Box Anunnaki SF."))
                     return
                 }
                 writeCharRef = wChar
@@ -887,6 +896,121 @@ class MainActivity : FlutterActivity() {
             } catch (e: Exception) {
                 runOnUiThread {
                     result.success(mapOf("ok" to false, "error" to (e.message ?: "Gagal mengunci file audio.")))
+                }
+            }
+        }
+    }
+
+    private fun saveMicroSdPackageFilesInternal(
+        folderName: String,
+        filesRaw: List<*>,
+        result: MethodChannel.Result
+    ) {
+        if (filesRaw.isEmpty()) {
+            result.success(mapOf("ok" to false, "error" to "Daftar file ekspor kosong."))
+            return
+        }
+        val cleanFolder = folderName.replace(Regex("[^A-Za-z0-9_-]"), "_").ifEmpty { "Paket_Masteran" }
+        ioExecutor.execute {
+            try {
+                val savedNames = mutableListOf<String>()
+                var displayFolder = "Download/AnunnakiSF_MicroSD/$cleanFolder"
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val relPath = Environment.DIRECTORY_DOWNLOADS + "/AnunnakiSF_MicroSD/" + cleanFolder
+                    val resolver = applicationContext.contentResolver
+                    for (entry in filesRaw) {
+                        val m = entry as? Map<*, *> ?: continue
+                        val fName = (m["fileName"] as? String ?: "").trim()
+                        if (fName.isEmpty()) continue
+                        val mime = (m["mimeType"] as? String ?: "audio/mpeg").trim()
+                        val inlineBytes = m["bytes"] as? ByteArray
+                        val srcPath = (m["srcPath"] as? String ?: "").trim()
+
+                        val values = ContentValues().apply {
+                            put(MediaStore.Downloads.DISPLAY_NAME, fName)
+                            put(MediaStore.Downloads.MIME_TYPE, mime)
+                            put(MediaStore.Downloads.RELATIVE_PATH, relPath)
+                            put(MediaStore.Downloads.IS_PENDING, 1)
+                        }
+                        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                            ?: continue
+                        try {
+                            resolver.openOutputStream(uri)?.use { out ->
+                                if (inlineBytes != null) {
+                                    out.write(inlineBytes)
+                                } else if (srcPath.isNotEmpty() && File(srcPath).exists()) {
+                                    FileInputStream(File(srcPath)).use { inp ->
+                                        inp.copyTo(out)
+                                    }
+                                }
+                            }
+                            values.clear()
+                            values.put(MediaStore.Downloads.IS_PENDING, 0)
+                            resolver.update(uri, values, null, null)
+                            savedNames.add(fName)
+                        } catch (inner: Exception) {
+                            try {
+                                resolver.delete(uri, null, null)
+                            } catch (_: Exception) {
+                            }
+                            throw inner
+                        }
+                    }
+                } else {
+                    @Suppress("DEPRECATION")
+                    val publicDl = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                    var targetDir = File(publicDl, "AnunnakiSF_MicroSD/$cleanFolder")
+                    val canPublic = try {
+                        if (!targetDir.exists()) targetDir.mkdirs()
+                        targetDir.canWrite()
+                    } catch (_: Exception) {
+                        false
+                    }
+                    if (!canPublic) {
+                        val appDl = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
+                        targetDir = File(appDl, "AnunnakiSF_MicroSD/$cleanFolder")
+                        if (!targetDir.exists()) targetDir.mkdirs()
+                        displayFolder = targetDir.absolutePath
+                    }
+                    for (entry in filesRaw) {
+                        val m = entry as? Map<*, *> ?: continue
+                        val fName = (m["fileName"] as? String ?: "").trim()
+                        if (fName.isEmpty()) continue
+                        val inlineBytes = m["bytes"] as? ByteArray
+                        val srcPath = (m["srcPath"] as? String ?: "").trim()
+                        val outFile = File(targetDir, fName)
+                        FileOutputStream(outFile).use { out ->
+                            if (inlineBytes != null) {
+                                out.write(inlineBytes)
+                            } else if (srcPath.isNotEmpty() && File(srcPath).exists()) {
+                                FileInputStream(File(srcPath)).use { inp ->
+                                    inp.copyTo(out)
+                                }
+                            }
+                        }
+                        savedNames.add(fName)
+                    }
+                }
+
+                runOnUiThread {
+                    result.success(
+                        mapOf(
+                            "ok" to true,
+                            "displayFolder" to displayFolder,
+                            "fileCount" to savedNames.size,
+                            "files" to savedNames
+                        )
+                    )
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    result.success(
+                        mapOf(
+                            "ok" to false,
+                            "error" to (e.message ?: "Gagal menyimpan paket MP3 ke folder Download.")
+                        )
+                    )
                 }
             }
         }

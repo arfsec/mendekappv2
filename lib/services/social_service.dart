@@ -453,12 +453,12 @@ class SocialService {
 
   String buildBmkgSocialShareCaption(
     BmkgTomorrowSummary summary, {
-    String appName = 'Mendek Arena',
+    String appName = 'Anunnaki SF Digital Mastering',
   }) {
     return '⛅ *${buildBmkgShareTitle(summary)}*\n\n'
         '${buildBmkgShareBody(summary)}\n\n'
         'Dibagikan otomatis dari aplikasi $appName 🐦\n'
-        '#MendekArena #KicauMania #InfoCuacaBMKG';
+        '#AnunnakiSF #AnunnakiSFDigitalMastering #KicauMania #InfoCuacaBMKG';
   }
 
   String buildScheduleShareTitle(Schedule schedule, {String? birdLabel}) {
@@ -488,17 +488,17 @@ class SocialService {
   String buildScheduleSocialShareCaption(
     Schedule schedule, {
     String? birdLabel,
-    String appName = 'Mendek Arena',
+    String appName = 'Anunnaki SF Digital Mastering',
   }) {
     return '🐦 *${buildScheduleShareTitle(schedule, birdLabel: birdLabel)}*\n\n'
         '${buildScheduleShareBody(schedule, birdLabel: birdLabel)}\n\n'
         'Jadwal masteran otomatis via $appName.\n'
-        '#MendekArena #MasteranBurung #KicauMania';
+        '#AnunnakiSF #AnunnakiSFDigitalMastering #MasteranBurung #KicauMania';
   }
 
   String buildPostSocialShareCaption(
     SocialPost post, {
-    String appName = 'Mendek Arena',
+    String appName = 'Anunnaki SF Digital Mastering',
   }) {
     final regionLine =
         post.authorRegion.isNotEmpty ? '📍 ${post.authorRegion}\n' : '';
@@ -508,7 +508,7 @@ class SocialService {
         '$regionLine$birdLine\n'
         '${post.content}\n\n'
         'Dari Komunitas $appName\n'
-        '#MendekArena #KicauMania';
+        '#AnunnakiSF #AnunnakiSFDigitalMastering #KicauMania';
   }
 
   String formatRelativeTime(String isoString) {

@@ -55,7 +55,7 @@ class MasteranAlarmService : Service() {
         if (intent == null) {
             if (isStandbyEnabled(this)) {
                 val prefs = getSharedPreferences(MasteranAlarmReceiver.PREFS_NAME, Context.MODE_PRIVATE)
-                val sTitle = prefs.getString(PREF_STANDBY_TITLE, "Mendek Arena — Siaga Alarm") ?: "Mendek Arena — Siaga Alarm"
+                val sTitle = prefs.getString(PREF_STANDBY_TITLE, "Anunnaki SF — Siaga Alarm") ?: "Anunnaki SF — Siaga Alarm"
                 val sBody = prefs.getString(PREF_STANDBY_BODY, "Jadwal masteran siap berbunyi otomatis") ?: "Jadwal masteran siap berbunyi otomatis"
                 if (startForegroundStandbySafe(sTitle, sBody)) {
                     return START_STICKY
@@ -74,7 +74,7 @@ class MasteranAlarmService : Service() {
             handler.removeCallbacksAndMessages(null)
             if (isStandbyEnabled(this)) {
                 val prefs = getSharedPreferences(MasteranAlarmReceiver.PREFS_NAME, Context.MODE_PRIVATE)
-                val sTitle = prefs.getString(PREF_STANDBY_TITLE, "Mendek Arena — Siaga Alarm") ?: "Mendek Arena — Siaga Alarm"
+                val sTitle = prefs.getString(PREF_STANDBY_TITLE, "Anunnaki SF — Siaga Alarm") ?: "Anunnaki SF — Siaga Alarm"
                 val sBody = prefs.getString(PREF_STANDBY_BODY, "Jadwal masteran siap berbunyi otomatis") ?: "Jadwal masteran siap berbunyi otomatis"
                 if (startForegroundStandbySafe(sTitle, sBody)) {
                     return START_STICKY

@@ -2454,8 +2454,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                               ),
                             ),
                             Text(
-                              ApiService.instance.session?.labelUser ??
-                                  _cfg.heroTitle,
+                              'Powered by limopancer.com • ${ApiService.instance.session?.labelUser ?? _cfg.heroTitle}',
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontSize: 12,
@@ -4650,7 +4649,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Smart Musik Box Offline (1 Key)',
+                          'Musik Box Offline (2 Mode: MicroSD & ESP32)',
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
@@ -4659,8 +4658,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         ),
                         Text(
                           (session?.musicBoxKey.isNotEmpty ?? false)
-                              ? 'Key: ${session!.musicBoxKey} • ${session.musicBoxDeviceId.isNotEmpty ? "Terkunci di Box" : "Belum Pairing"}'
-                              : 'Buat 1 Key Musik Box & kirim jadwal via Bluetooth',
+                              ? 'Ekspor MP3 MicroSD + Key ESP32: ${session!.musicBoxKey}'
+                              : '1) Ekspor MP3 MicroSD/OTG • 2) Smart Box ESP32 (1 Key)',
                           style: const TextStyle(
                             fontSize: 12,
                             color: Color(0xFF6E6E73),
@@ -4681,11 +4680,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                 ),
                 onPressed: () async {
-                  await MusicBoxSheet.show(context, accentColor: _appleBlue);
+                  await MusicBoxSheet.show(context, accentColor: _appleBlue, schedules: _schedules, birdLabel: _activeBird.name);
                   if (mounted) setState(() {});
                 },
                 icon: const Icon(Icons.bluetooth_connected_rounded, size: 18),
-                label: const Text('Kelola Key & Kirim ke Musik Box'),
+                label: const Text('Ekspor MicroSD & Smart Musik Box'),
               ),
             ],
           ),
@@ -4812,6 +4811,30 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     'Buka Pengaturan Info Aplikasi',
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        Center(
+          child: Column(
+            children: [
+              Text(
+                _cfg.appName,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF475569),
+                ),
+              ),
+              const SizedBox(height: 2),
+              const Text(
+                'Powered by limopancer.com',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF94A3B8),
                 ),
               ),
             ],
@@ -5828,7 +5851,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   subtitle: const Text(
-                    'Tampil untuk sesama pengguna APK Mendek Arena',
+                    'Tampil untuk sesama pengguna APK Anunnaki SF Digital Mastering',
                     style: TextStyle(fontSize: 12),
                   ),
                   onTap: () {

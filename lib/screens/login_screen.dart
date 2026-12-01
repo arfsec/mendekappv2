@@ -272,7 +272,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 4),
                   const Text(
-                    'Ketik Key yang Anda terima dari Admin Mendek Arena.',
+                    'Ketik Key yang Anda terima dari Admin Anunnaki SF Digital Mastering.',
                     style: TextStyle(
                       fontSize: 13,
                       color: Color(0xFF6E6E73),
@@ -292,7 +292,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       letterSpacing: 0.6,
                     ),
                     decoration: InputDecoration(
-                      hintText: 'Contoh: MNK-XXXX-XXXX',
+                      hintText: 'Contoh: ASF-XXXX-XXXX',
                       prefixIcon: Icon(Icons.key_rounded, color: _accent),
                       suffixIcon: IconButton(
                         onPressed: () =>
@@ -473,6 +473,17 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
 
             const SizedBox(height: 16),
+            Center(
+              child: Text(
+                'Powered by limopancer.com',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF64748B),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [

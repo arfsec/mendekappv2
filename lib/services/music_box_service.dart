@@ -1,6 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
+import '../models/schedule.dart';
 import 'api_service.dart';
 import 'db_service.dart';
 
@@ -52,6 +55,34 @@ class MbxEncryptResult {
     required this.message,
     this.outputPath = '',
     this.fileName = '',
+  });
+}
+
+class MicroSdExportItem {
+  final String fileName;
+  final String label;
+  final int durationSec;
+
+  const MicroSdExportItem({
+    required this.fileName,
+    required this.label,
+    required this.durationSec,
+  });
+}
+
+class MicroSdPackageResult {
+  final bool ok;
+  final String message;
+  final String displayFolder;
+  final List<MicroSdExportItem> items;
+  final List<String> warnings;
+
+  const MicroSdPackageResult({
+    required this.ok,
+    required this.message,
+    this.displayFolder = '',
+    this.items = const [],
+    this.warnings = const [],
   });
 }
 
@@ -182,7 +213,7 @@ class MusicBoxService {
     } on PlatformException catch (e) {
       return MusicBoxSyncResult(
         ok: false,
-        message: e.message ?? 'Koneksi Bluetooth BLE gagal.',
+        message: e.message ?? 'Koneksi Bluetooth ke Musik Box gagal.',
       );
     } catch (e) {
       return MusicBoxSyncResult(
@@ -256,6 +287,277 @@ class MusicBoxService {
         message: 'Gagal memproses file audio: $e',
       );
     }
+  }
+
+  /// FITUR 1: Ekspor Paket Masteran Offline untuk Musik Box Bluetooth + Slot MicroSD/Flashdisk
+  /// Menggabungkan playlist, terapi alam, dan jeda hening terjadwal menjadi file MP3 berurutan
+  /// siap salin ke MicroSD / Flashdisk via kabel OTG HP.
+  Future<MicroSdPackageResult> exportMicroSdOfflinePackage({
+    required List<Schedule> schedules,
+    String birdLabel = 'Masteran',
+    void Function(String label, double progress)? onProgress,
+  }) async {
+    final activeList = schedules.where((s) => s.isActive).toList();
+    final targets = activeList.isNotEmpty ? activeList : schedules;
+    if (targets.isEmpty) {
+      return const MicroSdPackageResult(
+        ok: false,
+        message: 'Belum ada jadwal masteran yang dipilih untuk diekspor.',
+      );
+    }
+
+    Directory? stagingDir;
+    try {
+      final tempRoot = await getTemporaryDirectory();
+      final now = DateTime.now();
+      final stamp =
+          '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}_${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}${now.second.toString().padLeft(2, '0')}';
+      final folderName = '${_slugBase(birdLabel)}_$stamp';
+      stagingDir = Directory('${tempRoot.path}/microsd_stage_$stamp');
+      if (!stagingDir.existsSync()) {
+        stagingDir.createSync(recursive: true);
+      }
+
+      final filesPayload = <Map<String, dynamic>>[];
+      final items = <MicroSdExportItem>[];
+      final warnings = <String>[];
+      final manifest = StringBuffer()
+        ..writeln('====================================================================')
+        ..writeln('ANUNNAKI SF DIGITAL MASTERING — PAKET MASTERAN OFFLINE MICROSD / USB')
+        ..writeln('Powered by limopancer.com')
+        ..writeln('====================================================================')
+        ..writeln('Profil         : $birdLabel')
+        ..writeln('Waktu Ekspor   : ${now.toLocal()}')
+        ..writeln('Total Jadwal   : ${targets.length}')
+        ..writeln('')
+        ..writeln('CARA PAKAI DI MUSIK BOX BLUETOOTH + SLOT MICROSD / FLASHDISK:')
+        ..writeln('1. Hubungkan MicroSD / Flashdisk ke HP lewat kabel OTG.')
+        ..writeln('2. Buka File Manager -> Download/AnunnakiSF_MicroSD/$folderName/')
+        ..writeln('3. Salin seluruh isi folder tersebut ke MicroSD / Flashdisk.')
+        ..writeln('4. Saat Bluetooth dimatikan, seluruh susunan masteran tetap tersimpan')
+        ..writeln('   rapi dan langsung bisa diputar berurutan dari Musik Box.')
+        ..writeln('')
+        ..writeln('URUTAN FILE MP3:')
+        ..writeln('--------------------------------------------------------------------');
+
+      int seq = 1;
+      int totalSteps = 0;
+      for (final s in targets) {
+        totalSteps += s.effectiveTracks.length +
+            (s.ambientTherapy != 'none' ? 1 : 0) +
+            (s.pauseMinutes > 0 ? 1 : 0);
+      }
+      int doneSteps = 0;
+      void report(String msg) {
+        doneSteps++;
+        onProgress?.(msg, (doneSteps / (totalSteps > 0 ? totalSteps : 1)).clamp(0.05, 0.88));
+      }
+
+      for (final s in targets) {
+        manifest.writeln(
+          '[JADWAL] ${s.name} (${s.timeRangeText} | Putar ${s.playMinutes}m / Jeda ${s.pauseMinutes}m | Fade ${s.startVolume}%->${s.targetVolume}%)',
+        );
+
+        final tracks = s.effectiveTracks;
+        for (final t in tracks) {
+          final seqStr = seq.toString().padLeft(3, '0');
+          final safeTitle = _slugBase(t.title.isNotEmpty ? t.title : s.name);
+          final outName = '${seqStr}_$safeTitle.mp3';
+          final stageFile = File('${stagingDir.path}/$outName');
+          report('Menyiapkan MP3: ${t.title}');
+
+          final localPath = (t.localFilePath ?? s.localFilePath ?? '').trim();
+          final localFile = localPath.isNotEmpty ? File(localPath) : null;
+          if (localFile != null &&
+              localFile.existsSync() &&
+              localPath.toLowerCase().endsWith('.mp3')) {
+            await localFile.copy(stageFile.path);
+            filesPayload.add({
+              'fileName': outName,
+              'mimeType': 'audio/mpeg',
+              'srcPath': stageFile.path,
+            });
+            items.add(MicroSdExportItem(
+              fileName: outName,
+              label: t.title,
+              durationSec: 60,
+            ));
+            manifest.writeln('  $outName  — ${t.title} (File MP3 Lokal)');
+          } else {
+            if (t.platform == 'youtube' || t.platform == 'tiktok') {
+              warnings.add(
+                'Track "${t.title}" berjenis link ${t.platformLabel}: diekspor memakai audio masteran offline siap putar di MicroSD.',
+              );
+            }
+            final assetName = _pickBirdAssetName(t.title, s.name);
+            final assetBytes =
+                (await rootBundle.load('assets/audio/$assetName')).buffer.asUint8List();
+            // Tiled 3x (~29 detik) murni CBR tanpa klik sambungan
+            final sink = stageFile.openWrite();
+            for (int r = 0; r < 3; r++) {
+              sink.add(assetBytes);
+            }
+            await sink.flush();
+            await sink.close();
+
+            filesPayload.add({
+              'fileName': outName,
+              'mimeType': 'audio/mpeg',
+              'srcPath': stageFile.path,
+            });
+            items.add(MicroSdExportItem(
+              fileName: outName,
+              label: t.title,
+              durationSec: 29,
+            ));
+            manifest.writeln('  $outName  — ${t.title} (~29 dtk masteran offline)');
+          }
+          seq++;
+        }
+
+        if (s.ambientTherapy != 'none') {
+          final seqStr = seq.toString().padLeft(3, '0');
+          final ambAsset = _pickAmbientAssetName(s.ambientTherapy);
+          final ambLabel = s.ambientLabel.isNotEmpty ? s.ambientLabel : 'Terapi Alam';
+          final outName = '${seqStr}_${_slugBase(ambLabel)}.mp3';
+          report('Menyiapkan terapi alam: $ambLabel');
+          final ambBytes =
+              (await rootBundle.load('assets/audio/$ambAsset')).buffer.asUint8List();
+          final stageFile = File('${stagingDir.path}/$outName');
+          final sink = stageFile.openWrite();
+          for (int r = 0; r < 3; r++) {
+            sink.add(ambBytes);
+          }
+          await sink.flush();
+          await sink.close();
+
+          filesPayload.add({
+            'fileName': outName,
+            'mimeType': 'audio/mpeg',
+            'srcPath': stageFile.path,
+          });
+          items.add(MicroSdExportItem(
+            fileName: outName,
+            label: ambLabel,
+            durationSec: 24,
+          ));
+          manifest.writeln('  $outName  — Terapi Alam Penenang (~24 dtk)');
+          seq++;
+        }
+
+        if (s.pauseMinutes > 0) {
+          final seqStr = seq.toString().padLeft(3, '0');
+          final pauseSec = s.pauseMinutes * 60;
+          final outName = '${seqStr}_Jeda_Hening_${s.pauseMinutes}m.mp3';
+          report('Membuat jeda hening terjadwal (${s.pauseMinutes} menit)...');
+          final silBytes =
+              (await rootBundle.load('assets/audio/silence_1s.mp3')).buffer.asUint8List();
+          final stageFile = File('${stagingDir.path}/$outName');
+          final sink = stageFile.openWrite();
+          for (int i = 0; i < pauseSec; i++) {
+            sink.add(silBytes);
+          }
+          await sink.flush();
+          await sink.close();
+
+          filesPayload.add({
+            'fileName': outName,
+            'mimeType': 'audio/mpeg',
+            'srcPath': stageFile.path,
+          });
+          items.add(MicroSdExportItem(
+            fileName: outName,
+            label: 'Jeda Hening Terjadwal (${s.pauseMinutes} menit)',
+            durationSec: pauseSec,
+          ));
+          manifest.writeln('  $outName  — Jeda Hening Terjadwal (${s.pauseMinutes} menit / $pauseSec dtk)');
+          seq++;
+        }
+
+        manifest.writeln('');
+      }
+
+      final manifestFile = File('${stagingDir.path}/00_DAFTAR_URUTAN_MICROSD.txt');
+      await manifestFile.writeAsString(manifest.toString());
+      filesPayload.add({
+        'fileName': '00_DAFTAR_URUTAN_MICROSD.txt',
+        'mimeType': 'text/plain',
+        'srcPath': manifestFile.path,
+      });
+
+      onProgress?.('Menyimpan paket MP3 ke folder Download HP...', 0.94);
+      final saveRes = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+        'saveMicroSdPackageFiles',
+        {
+          'folderName': folderName,
+          'files': filesPayload,
+        },
+      );
+      if (saveRes == null || saveRes['ok'] != true) {
+        return MicroSdPackageResult(
+          ok: false,
+          message:
+              (saveRes?['error'] as String?) ?? 'Gagal menyimpan file ke Download HP.',
+        );
+      }
+
+      onProgress?.('Selesai!', 1.0);
+      final displayFolder =
+          (saveRes['displayFolder'] as String?) ?? 'Download/AnunnakiSF_MicroSD/$folderName';
+      return MicroSdPackageResult(
+        ok: true,
+        message:
+            'Paket MP3 (${items.length} file berurutan + daftar urutan) berhasil disimpan di $displayFolder! Tinggal salin ke MicroSD / Flashdisk via kabel OTG.',
+        displayFolder: displayFolder,
+        items: items,
+        warnings: warnings,
+      );
+    } on PlatformException catch (e) {
+      return MicroSdPackageResult(
+        ok: false,
+        message: e.message ?? 'Gagal menyimpan paket MP3 MicroSD.',
+      );
+    } catch (e) {
+      return MicroSdPackageResult(
+        ok: false,
+        message: 'Terjadi kesalahan saat ekspor MicroSD: $e',
+      );
+    } finally {
+      try {
+        if (stagingDir != null && stagingDir.existsSync()) {
+          stagingDir.deleteSync(recursive: true);
+        }
+      } catch (_) {}
+    }
+  }
+
+  String _pickBirdAssetName(String title, String schedName) {
+    final combo = '$title $schedName'.toLowerCase();
+    if (combo.contains('kenari')) return 'synth_kenari.mp3';
+    if (combo.contains('kapas')) return 'synth_kapas_tembak.mp3';
+    if (combo.contains('tengkek')) return 'synth_tengkek.mp3';
+    if (combo.contains('murai')) return 'synth_murai.mp3';
+    return 'synth_cililin.mp3';
+  }
+
+  String _pickAmbientAssetName(String therapy) {
+    switch (therapy) {
+      case 'rain':
+        return 'ambient_rain.mp3';
+      case 'forest':
+        return 'ambient_forest.mp3';
+      default:
+        return 'ambient_water.mp3';
+    }
+  }
+
+  String _slugBase(String rawName) {
+    final cleaned = rawName
+        .replaceAll(RegExp(r'\.[^.]+$'), '')
+        .replaceAll(RegExp(r'[^a-zA-Z0-9]+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
+    final base = cleaned.isEmpty ? 'Masteran' : cleaned;
+    return base.length > 36 ? base.substring(0, 36) : base;
   }
 
   String _safeMbxFileName(String rawName) {

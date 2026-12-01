@@ -34,7 +34,7 @@
     </queries>
 
     <application
-        android:label="Mendek Arena Masteran Burung"
+        android:label="Anunnaki SF Digital Mastering"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true">

@@ -1,6 +1,6 @@
 <?php
 /**
- * Mendek Arena Masteran Burung v2 — api.php
+ * Anunnaki SF Digital Mastering — api.php (Powered by limopancer.com)
  * Upload file ini ke: https://limopancer.com/mendek/api.php
  * Pastikan folder "data/" dapat ditulis oleh PHP (CHMOD 755).
  */
@@ -32,21 +32,21 @@ function respond(int $statusCode, array $payload): void {
 function defaultDatabase(): array {
     return [
         'remote_config' => [
-            'app_name' => 'Mendek Arena',
-            'logo_url' => 'https://limopancer.com/mendek/assets/logo.jpg',
+            'app_name' => 'Anunnaki SF Digital Mastering',
+            'logo_url' => 'https://limopancer.com/mendek/assets/logo-v2.png',
             'accent_color' => '#007AFF',
-            'hero_title' => 'Masteran Burung Otomatis',
-            'hero_subtitle' => 'Jadwal Harian, Fade-In Volume & Anti Layar Mati',
-            'announcement' => 'Semangat kicau mania',
-            'wa_number' => '6281327559823',
-            'wa_message' => 'Halo Admin, saya ingin meminta Key Login Mendek Arena Masteran Burung.',
-            'tiktok_url' => 'https://www.tiktok.com/@mendekarena',
+            'hero_title' => 'Anunnaki SF Digital Mastering',
+            'hero_subtitle' => 'Masteran Otomatis & Musik Box Offline • Powered by limopancer.com',
+            'announcement' => '',
+            'wa_number' => '6281234567890',
+            'wa_message' => 'Halo Admin Anunnaki SF Digital Mastering (limopancer.com), saya ingin aktivasi / perpanjang lisensi.',
+            'tiktok_url' => 'https://limopancer.com',
             'enable_offline_download' => true,
             'enable_cloud_anim' => true,
             'enable_social_feed' => true,
-            'min_version' => '2.0.0',
+            'min_version' => '3.3.0',
             'apk_download_url' => '',
-            'fade_in_default_sec' => 25,
+            'fade_in_default_sec' => 5,
             'battery_guard_default_pct' => 90,
             'battery_guard_max_temp_c' => 42,
             'github_sync_url' => '',
@@ -90,14 +90,14 @@ function defaultDatabase(): array {
         ],
         'social_posts' => [
             [
-                'id' => 'post_welcome_mendek',
+                'id' => 'post_welcome_anunnaki',
                 'author_key' => 'ADMIN',
-                'author_name' => 'Admin Mendek Arena',
+                'author_name' => 'Admin Anunnaki SF Digital Mastering',
                 'author_region' => 'Nasional',
                 'bird_tag' => 'Semua Burung Kicau',
                 'category' => 'info',
-                'title' => 'Selamat Datang di Komunitas Kicau Mania!',
-                'content' => 'Bagikan info cuaca BMKG esok hari di wilayahmu, tips rawatan harian, jadwal masteran, atau kabar gantangan langsung dari APK.',
+                'title' => 'Selamat Datang di Komunitas Anunnaki SF Digital Mastering!',
+                'content' => 'Bagikan info cuaca BMKG esok hari di wilayahmu, tips rawatan harian, jadwal masteran, atau kabar gantangan. Powered by limopancer.com.',
                 'pinned' => true,
                 'is_admin' => true,
                 'liked_keys' => [],
@@ -234,6 +234,14 @@ function sanitizeLiveModules($raw): array {
 
 function resolveEffectiveRemoteConfig(array $db): array {
     $cfg = $db['remote_config'];
+    $rawAppName = trim((string)($cfg['app_name'] ?? ''));
+    if ($rawAppName === '' || stripos($rawAppName, 'mendek') !== false) {
+        $cfg['app_name'] = 'Anunnaki SF Digital Mastering';
+    }
+    $rawWaMsg = trim((string)($cfg['wa_message'] ?? ''));
+    if ($rawWaMsg === '' || stripos($rawWaMsg, 'mendek') !== false) {
+        $cfg['wa_message'] = 'Halo Admin Anunnaki SF Digital Mastering, saya ingin aktivasi atau perpanjang Key.';
+    }
     $cfg['live_modules'] = sanitizeLiveModules($cfg['live_modules'] ?? []);
     $cfg['sync_interval_sec'] = max(30, min(600, (int)($cfg['sync_interval_sec'] ?? 90)));
     $cfg['ota_revision'] = max(1, (int)($cfg['ota_revision'] ?? 1));
@@ -250,7 +258,7 @@ function resolveEffectiveRemoteConfig(array $db): array {
         }
         if ($gh === null) {
             $ctx = stream_context_create([
-                'http' => ['method' => 'GET', 'timeout' => 4, 'follow_location' => 0, 'header' => "Accept: application/json\r\nUser-Agent: MendekArenaServer/3.3\r\n"],
+                'http' => ['method' => 'GET', 'timeout' => 4, 'follow_location' => 0, 'header' => "Accept: application/json\r\nUser-Agent: AnunnakiSFServer/3.3\r\n"],
                 'ssl' => ['verify_peer' => true, 'verify_peer_name' => true],
             ]);
             $raw = @file_get_contents($ghUrl, false, $ctx);
@@ -710,7 +718,7 @@ switch ($action) {
         $newPost = [
             'id' => 'post_admin_' . date('YmdHis') . '_' . bin2hex(random_bytes(3)),
             'author_key' => 'ADMIN',
-            'author_name' => cleanSocialText((string)($input['author_name'] ?? 'Admin Mendek Arena'), 50) ?: 'Admin Mendek Arena',
+            'author_name' => cleanSocialText((string)($input['author_name'] ?? 'Admin Anunnaki SF'), 50) ?: 'Admin Anunnaki SF',
             'author_region' => cleanSocialText((string)($input['author_region'] ?? 'Nasional'), 80),
             'bird_tag' => cleanSocialText((string)($input['bird_tag'] ?? 'Info Resmi Admin'), 60),
             'category' => normalizeSocialCategory((string)($input['category'] ?? 'info')),
@@ -820,7 +828,7 @@ switch ($action) {
         $record = $auth['record'];
         $boxKey = strtoupper(trim((string)($input['box_key'] ?? '')));
         $boxDeviceId = strtoupper(trim((string)($input['box_device_id'] ?? '')));
-        $boxName = cleanSocialText((string)($input['box_name'] ?? 'MendekBox ESP32'), 60) ?: 'MendekBox ESP32';
+        $boxName = cleanSocialText((string)($input['box_name'] ?? 'AnunnakiBox ESP32'), 60) ?: 'AnunnakiBox ESP32';
 
         if ($boxKey === '' || $boxDeviceId === '') {
             respond(400, ['ok' => false, 'message' => 'box_key dan box_device_id wajib diisi.']);

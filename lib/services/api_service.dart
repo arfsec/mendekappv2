@@ -95,7 +95,7 @@ class RemoteConfig {
   final List<LiveModuleItem> liveModules;
 
   const RemoteConfig({
-    this.appName = 'Mendek Arena',
+    this.appName = 'Anunnaki SF Digital Mastering',
     this.logoUrl = '',
     this.fadeInDefaultSec = 25,
     this.accentColorHex = '#007AFF',
@@ -104,8 +104,8 @@ class RemoteConfig {
     this.announcement = '',
     this.waNumber = '6281234567890',
     this.waMessage =
-        'Halo Admin, saya ingin meminta Key Login Mendek Arena Masteran Burung.',
-    this.tiktokUrl = 'https://www.tiktok.com/@mendekarena',
+        'Halo Admin, saya ingin meminta Key Login Anunnaki SF Digital Mastering.',
+    this.tiktokUrl = 'https://www.tiktok.com/@limopancer',
     this.enableOfflineDownload = true,
     this.enableCloudAnim = true,
     this.enableSocialFeed = true,
@@ -135,9 +135,13 @@ class RemoteConfig {
 
   factory RemoteConfig.fromJson(Map<String, dynamic> json) {
     return RemoteConfig(
-      appName: ((json['app_name'] as String?) ?? '').trim().isNotEmpty
-          ? (json['app_name'] as String).trim()
-          : 'Mendek Arena',
+      appName: (() {
+        final raw = ((json['app_name'] as String?) ?? '').trim();
+        if (raw.isEmpty || raw.toLowerCase().contains('mendek')) {
+          return 'Anunnaki SF Digital Mastering';
+        }
+        return raw;
+      })(),
       logoUrl: ((json['logo_url'] as String?) ?? '').trim(),
       fadeInDefaultSec:
           int.tryParse('${json['fade_in_default_sec'] ?? 25}') ?? 25,
@@ -149,9 +153,9 @@ class RemoteConfig {
       announcement: (json['announcement'] as String?) ?? '',
       waNumber: (json['wa_number'] as String?) ?? '6281234567890',
       waMessage: (json['wa_message'] as String?) ??
-          'Halo Admin, saya ingin meminta Key Login Mendek Arena Masteran Burung.',
+          'Halo Admin, saya ingin meminta Key Login Anunnaki SF Digital Mastering.',
       tiktokUrl: (json['tiktok_url'] as String?) ??
-          'https://www.tiktok.com/@mendekarena',
+          'https://www.tiktok.com/@limopancer',
       enableOfflineDownload: json['enable_offline_download'] == null
           ? true
           : json['enable_offline_download'] == true ||
@@ -806,7 +810,7 @@ class ApiService {
 
   Future<bool> shareToSocial({
     required String text,
-    String subject = 'Info Mendek Arena',
+    String subject = 'Info Anunnaki SF Digital Mastering',
   }) async {
     if (!Platform.isAndroid) return false;
     try {
@@ -1161,6 +1165,6 @@ class ApiService {
     if (raw.startsWith('http://') || raw.startsWith('https://')) {
       return Uri.parse(raw);
     }
-    return Uri.parse('https://www.tiktok.com/@mendekarena');
+    return Uri.parse('https://www.tiktok.com/@limopancer');
   }
 }
