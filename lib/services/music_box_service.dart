@@ -350,7 +350,7 @@ class MusicBoxService {
       int doneSteps = 0;
       void report(String msg) {
         doneSteps++;
-        onProgress?.(msg, (doneSteps / (totalSteps > 0 ? totalSteps : 1)).clamp(0.05, 0.88));
+        onProgress?.call(msg, (doneSteps / (totalSteps > 0 ? totalSteps : 1)).clamp(0.05, 0.88));
       }
 
       for (final s in targets) {
@@ -485,7 +485,7 @@ class MusicBoxService {
         'srcPath': manifestFile.path,
       });
 
-      onProgress?.('Menyimpan paket MP3 ke folder Download HP...', 0.94);
+      onProgress?.call('Menyimpan paket MP3 ke folder Download HP...', 0.94);
       final saveRes = await _channel.invokeMethod<Map<dynamic, dynamic>>(
         'saveMicroSdPackageFiles',
         {
@@ -501,7 +501,7 @@ class MusicBoxService {
         );
       }
 
-      onProgress?.('Selesai!', 1.0);
+      onProgress?.call('Selesai!', 1.0);
       final displayFolder =
           (saveRes['displayFolder'] as String?) ?? 'Download/AnunnakiSF_MicroSD/$folderName';
       return MicroSdPackageResult(

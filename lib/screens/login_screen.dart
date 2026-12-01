@@ -473,7 +473,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
 
             const SizedBox(height: 16),
-            Center(
+            const Center(
               child: Text(
                 'Powered by limopancer.com',
                 style: TextStyle(
